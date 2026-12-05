@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kitchen Train Helper</title>
+<style>
+:root{--bg:#f6f1e9;--card:#fff;--ink:#1f2a2e;--mute:#6b777c;--line:#e5ddd0;--acc:#0f7c86;--acc2:#e4572e;--vegan:#2e8b57;--r:16px}
+@media (prefers-color-scheme:dark){:root{--bg:#14191b;--card:#1d2427;--ink:#eef2f3;--mute:#9aa8ad;--line:#2d383c;--acc:#3fb6c1;--acc2:#ff7a52;--vegan:#4fc283}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 14px 8px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px;max-width:1000px;margin:0 auto}
+.logo{font-weight:800;font-size:18px;letter-spacing:-.01em}.logo small{display:block;font-weight:500;font-size:12px;color:var(--mute);letter-spacing:0}
+.search{flex:1;min-width:0}
+.search input{width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 14px;font:inherit}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;max-width:1000px;margin:0 auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+main{max-width:1000px;margin:0 auto;padding:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;text-align:left;width:100%;display:block}
+.card:active{transform:scale(.99)}
+.dish h3{margin:0 0 4px;font-size:18px;line-height:1.2}
+.dish .meta{color:var(--mute);font-size:13px}
+.emojis{font-size:22px;margin-top:8px;letter-spacing:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:middle;background:var(--vegan);color:#fff}
+.badge.new{background:var(--acc2)}
+.ing{display:flex;gap:10px;align-items:center;padding:10px}
+.ing .tile,.tile{width:96px;height:96px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:48px;background:var(--tint,#eee);overflow:hidden}
+.tile img{width:100%;height:100%;object-fit:cover}
+.ing b{display:block;line-height:1.2;font-size:17px}.ing span{color:var(--mute);font-size:13px}
+.ing .qty{margin-left:auto;font-weight:700;color:var(--acc);white-space:nowrap;padding-left:8px}
+.empty{color:var(--mute);text-align:center;padding:40px 10px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;border:0;background:none;padding:10px 0 8px;font-size:12px;font-weight:600;color:var(--mute)}
+nav button span{display:block;font-size:22px}
+nav button[aria-current=true]{color:var(--acc)}
+.note{font-size:12px;color:var(--mute);text-align:center;padding:18px 8px}
+</style>
+<style>
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:none}
+.sheet-bg.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;top:36px;background:var(--bg);z-index:11;border-radius:20px 20px 0 0;overflow-y:auto;display:none;padding:0 0 calc(30px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+.sheet.on{display:block}
+.sheet-h{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line);z-index:2}
+.sheet-h h2{margin:0;font-size:20px;line-height:1.2;flex:1}
+.x{border:1px solid var(--line);background:var(--card);border-radius:999px;width:38px;height:38px;font-size:18px}
+.sec{padding:14px 16px 0}
+.sec h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.list{display:grid;gap:8px}
+.order{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.order span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px}
+.order i{color:var(--mute);font-style:normal}
+ol.steps{margin:0;padding-left:0;list-style:none;counter-reset:s;display:grid;gap:8px}
+ol.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 46px;position:relative}
+ol.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.qc{background:#fff4e5;color:#4a3000;border:1px solid #f0c987;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+@media (prefers-color-scheme:dark){.qc{background:#3a2c12;color:#ffe2b0;border-color:#6b5226}}
+.warn{background:var(--card);border:1px dashed var(--mute);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mute)}
+.big{width:min(260px,70vw);height:min(260px,70vw);border-radius:24px;display:grid;place-items:center;font-size:110px;background:var(--tint,#eee);margin:6px auto 12px;overflow:hidden}
+.big img{width:100%;height:100%;object-fit:cover}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn{border:1px solid var(--acc);color:var(--acc);background:none;border-radius:999px;padding:9px 16px;font-weight:700;text-decoration:none;font-size:15px;display:inline-block}
+.btn.fill{background:var(--acc);color:#fff}
+.used{display:flex;flex-wrap:wrap;gap:6px}
+.used button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px}
+.search{position:relative}
+#sug{display:none;position:absolute;left:0;right:0;top:100%;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(0,0,0,.18);max-height:72vh;overflow-y:auto;padding:8px 14px 14px;z-index:7}
+#sug.on{display:block}
+#sug .in{max-width:1000px;margin:0 auto;display:grid;gap:8px}
+#sug h5{margin:8px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+#sug .sg{display:flex;gap:12px;align-items:center;padding:8px;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px}
+#sug .sg .tile{width:84px;height:84px;font-size:40px}
+#sug .sg b{display:block;font-size:17px;line-height:1.2}#sug .sg span{font-size:13px;color:var(--mute)}
+</style>
+<header>
+  <div class="top">
+    <div class="logo">Kitchen Train Helper<small>Everyman Spielburger menu</small></div>
+    <div class="search"><input id="q" type="search" placeholder="Search dish or ingredient" aria-label="Search"></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="sug"></div>
+</header>
+<main id="main"></main>
+<nav>
+  <button id="tabMenu" aria-current="true"><span>🍔</span>Menu</button>
+  <button id="tabIng"><span>🥬</span>Ingredients</button>
+</nav>
+<div class="sheet-bg" id="bg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+
+<script>
+/* ---------- DATA (from the kitchen recipe cards) ---------- */
+// Ingredient helper notes ("what it is") are plain-English explanations added to help you learn the names.
+const I={
+"pizza-base":["Pizza base","🍕","#f3dcb0","A ready stretched-out dough disc/oval that you top and bake. Pale beige and soft."],
+"sourdough-base":["Sourdough pizza base","🥖","#ead2a6","Same as a pizza base but made with sourdough, a slow-fermented dough. Slightly chewy and tangy."],
+"pizza-dough":["Pizza dough (dough ball)","🥯","#f1deb8","A round ball of raw dough that has already risen (\"proved\") in the proving drawer."],
+"pomodoro":["Pomodoro (pizza sauce)","🍅","#f6b9a8","Simple Italian tomato sauce. \"Pomodoro\" just means tomato in Italian."],
+"cubed-mozz":["Cubed mozzarella","🧀","#fff1c2","Mozzarella cut into small cubes. White to cream, melts into stretchy strings."],
+"buffalo-mozz":["Buffalo mozzarella","🥛","#fafaf2","Soft, wet, very white mozzarella made from water buffalo milk. Creamier than normal mozzarella, usually torn by hand."],
+"fior-di-latte":["Fior di latte mozzarella","🧀","#fdf6dc","Fresh mozzarella made from cow's milk (not buffalo). Milky and mild. On the card it comes diced."],
+"cherry-tom":["Cherry tomatoes","🍅","#f4a99a","Small, round, sweet tomatoes. Cut in half for the pizza."],
+"basil":["Fresh basil","🌿","#bfe3b0","Soft, bright green, sweet-smelling herb. Torn by hand, never chopped."],
+"nduja":["'Nduja","🌶️","#f0a090","Very spicy, soft, spreadable pork sausage from Calabria in Italy. Deep red, like a paste."],
+"chorizo":["Chorizo (horseshoe)","🥓","#e2866a","Cured, spicy Spanish pork sausage coloured red with paprika. \"Horseshoe\" means it is bent in a U shape. Sliced into thin rounds."],
+"red-chilli":["Fresh red chilli","🌶️","#f59c93","Long thin red hot pepper. Sliced into thin rings."],
+"oregano":["Fresh oregano","🌿","#b9d9a2","Small-leaf herb with a strong, warm pizza smell."],
+"pearl-drop":["Pearl drop peppers","🔴","#f5a8a0","Tiny round pickled red peppers, about the size of a pearl. Sweet with a little heat."],
+"sundried":["Sundried tomato pieces","🍅","#d9694f","Tomatoes dried until chewy and dark red, kept in oil. Strong sweet-sour taste."],
+"vegan-pesto":["Vegan basil pesto","🥬","#a8d08a","Green basil sauce (basil, nuts, olive oil) made without cheese, so it is vegan."],
+"vegan-strac":["Vegan stracciatella","🥣","#fbf7ec","Soft white creamy blobs, plant-based. Used like fresh burrata cheese: dropped on after baking. Must stay cold, do not melt it."],
+"evoo":["Extra virgin olive oil (EVOO)","🫒","#d6dc8a","The best quality olive oil, green-gold. Drizzled on at the end."],
+"gorgonzola":["Gorgonzola","🧀","#dfe8e0","Italian blue cheese. Creamy white with blue-green veins and a strong, sharp smell."],
+"prosciutto":["Prosciutto","🥓","#f2b7ae","Thin slices of Italian dry-cured ham, pink with a white fat edge. \"Curls\" = loosely folded slices."],
+"fig":["Fresh fig","🟣","#c9a3c9","Soft purple-brown fruit, pink and seedy inside. Very sweet. Cut into 6 pieces."],
+"rocket":["Fresh rocket","🥬","#a9d18e","Peppery salad leaf with jagged leaves. Also called arugula."],
+"beef-dog":["Beef hot dog","🌭","#e0a27c","A long, smooth beef sausage. Defrosted before cooking."],
+"dog-bun":["Hot dog bun","🌭","#f2d9a8","Long soft bread roll, sliced along the top to hold the sausage."],
+"coney-mustard":["Coney Island mustard","🟡","#f2d24a","American-style hot dog mustard: yellow-brown, tangy and slightly spiced."],
+"ketchup":["Ketchup","🍅","#e8664b","Sweet red tomato sauce."],
+"dried-onion":["Dried onions","🧅","#e9c98a","Dry crispy golden onion pieces. Sprinkled on top for crunch."],
+"garlic-butter":["Garlic butter","🧈","#f8e7a1","Soft butter mixed with garlic, melts into a golden coating."],
+"parsley":["Parsley","🌿","#a4d08d","Flat green leafy herb. Finely chopped."],
+"sesame-bun":["Sesame bun","🍔","#e8bd7a","Burger bun with sesame seeds on top. Required for vegan burger (seeded bun)."],
+"brioche":["Brioche bun","🍞","#eab25f","Soft, shiny, golden burger bun, rich with butter and egg."],
+"beyond-patty":["Beyond Meat patty","🍔","#a8604a","Plant-based burger patty that looks and cooks like beef. Must be kept away from meat."],
+"vegan-cheese":["Vegan applewood cheese slice","🧀","#f1c27a","Plant-based cheese slice with a smoky applewood flavour. Orange-tan."],
+"french-mustard":["French's mustard","🟡","#f4d93d","Mild, bright yellow American mustard."],
+"vegan-mayo":["Vegan mayo","🥄","#fbf3d9","Mayonnaise made without egg. Use this on vegan burgers, never normal mayo."],
+"mayo":["Mayo","🥄","#fcf3d2","Creamy white-yellow sauce made from egg and oil."],
+"baby-gem":["Baby gem lettuce","🥬","#b6dc9b","Small, sweet, crunchy lettuce with tight pale green leaves."],
+"beef-tomato":["Beef tomato slice","🍅","#ee7a62","A very large tomato with a meaty inside. Sliced round."],
+"pickle":["Pickle slice","🥒","#9bc37d","A slice of pickled cucumber (gherkin). Sour and crunchy."],
+"red-onion":["Red onion rings","🧅","#c98bb0","Purple onion cut into round rings."],
+"butter-chicken":["Fried buttermilk chicken thigh","🍗","#d99a52","Chicken thigh soaked in buttermilk, covered in flour and deep fried. Golden and crunchy."],
+"gochujang":["Gochujang glaze","🌶️","#b53a2a","Sticky sweet-spicy Korean sauce made from fermented red chilli paste. Dark red."],
+"korean-slaw":["Korean slaw","🥗","#d8b4a0","Shredded cabbage and carrot in a tangy, slightly spicy dressing."],
+"shredded-gem":["Shredded baby gem","🥬","#bde0a3","Baby gem lettuce cut into thin strips."],
+"crispy-onion":["Crispy onion","🧅","#e2b35e","Thin onion strips, deep fried until golden and crunchy."],
+"peri-chicken":["Peri peri chicken breast","🍗","#e3814c","Chicken breast marinated in peri peri, a hot, tangy African chilli sauce."],
+"house-sauce":["House sauce","🥫","#f0b27a","Everyman's own burger sauce (pink-orange, creamy, tangy)."],
+"beef-patty":["Beef patty","🥩","#8c4b36","Round burger of minced beef. Cook to the burger cooking poster."],
+"cheese-slice":["Cheese slice","🧀","#f4c542","Single orange cheese slice that melts over the burger."],
+"bacon":["Bacon rasher","🥓","#c9604e","One strip of smoked pork belly, only if the guest orders it."],
+"smash-sauce":["Smash sauce","🥫","#eeb27d","Sauce made in the kitchen: mayo, mustard, sriracha, Worcestershire, garlic and gherkin. Recipe below."],
+"grilled-onion":["Grilled onion","🧅","#d8a35c","White onions cooked until soft and brown on the grill. Recipe below."],
+"american-cheese":["American cheese","🧀","#f6b93b","Bright orange, very soft melting cheese slice."],
+"smash-patty":["Smash patty","🥩","#7d4130","Small ball of beef pressed flat on the grill so the edges get crispy."],
+"sliced-pickles":["Sliced pickles","🥒","#9ec582","Thin slices of pickled cucumber."],
+"lttc-patty":["LTTC burger patty","🥩","#8c4b36","The house beef patty used for the Christmas burger. (LTTC is the name on the card. Ask your manager what it stands for.)"],
+"walnut-ketchup":["Walnut ketchup","🥫","#8d4a2b","Sharp dark-brown sauce with walnuts, like a tangy ketchup."],
+"watercress":["Watercress","🌱","#6fae6a","Small dark round leaves on thin stems. Fresh and peppery."],
+"port-onions":["Port onions","🧅","#8a3b5a","Onions slowly cooked in port wine until dark, sticky and sweet."],
+"parsnip-crisps":["Parsnip crisps","🥕","#ecd9a0","Thin parsnip slices fried like potato chips. Added last so they stay crunchy."],
+"guacamole":["Guacamole","🥑","#b4d77a","Mashed avocado dip with lime and seasoning. Green and chunky."],
+"sriracha":["Sriracha hot sauce","🌶️","#d63c2a","Thick red chilli and garlic hot sauce."],
+"worcester":["Worcestershire sauce","🥫","#5a3a22","Thin dark brown tangy sauce, savoury."],
+"garlic":["Garlic","🧄","#f2ead8","Small white bulb with cloves. Chop very thin for the smash sauce."],
+"gherkin":["Gherkin (chopped)","🥒","#a3c98a","Small pickled cucumber, chopped and drained."],
+"mayonnaise":["Mayonnaise","🥄","#fcf3d2","Creamy white-yellow sauce made from egg and oil."],
+"mustard":["Frenchie's mustard","🟡","#f4d93d","Mild yellow mustard."],
+"white-onion":["White onion","🧅","#f1e6cf","Round onion with white skin and white flesh."],
+"cooking-oil":["Cooking oil","🛢️","#f5e08a","Plain vegetable cooking oil."],
+"salt":["Salt","🧂","#f0f0f0","Table salt."]
+};
+const pizzaTail=["Cut base into 6 triangular pieces.","Pizza must not overhang the board.","Send with a folded napkin."];
+const noOven="No pizza oven? Follow the UNOX recipe and cook on a fakiro plate.";
+const D=[
+{id:"margherita",n:"Margherita Pizza",c:"Pizza",ing:[["pizza-base","1x"],["pomodoro","30g"],["cubed-mozz","25g"],["buffalo-mozz","25g"],["cherry-tom","3x","halved"],["basil","2x","torn"]],
+ steps:["Spread the sauce on the pizza base.","Add the cheese and the cherry tomatoes.","Cook 4 minutes at 300° or until golden.","Add the torn basil leaves AFTER cooking.",...pizzaTail,"Avoid symmetry when placing the toppings."],note:noOven},
+{id:"nduja",n:"Nduja Hot Pizza",c:"Pizza",ing:[["pizza-base","1x"],["pomodoro","30g"],["cubed-mozz","25g"],["buffalo-mozz","25g"],["nduja","15g"],["chorizo","15g","sliced"],["red-chilli","2g","sliced"],["oregano","1g"],["pearl-drop","10g","about 6 peppers"]],
+ steps:["Spread the sauce on the base.","Spread all the toppings evenly, as in the photo.","Cook 4 minutes at 300° or until golden.",...pizzaTail],note:noOven,warn:"The nduja line was blurry in the photo. Please check it on the real card."},
+{id:"vegan-pizza",n:"Vegan Pesto & Sundried Tomato Pizza",c:"Pizza",vegan:1,ing:[["pizza-base","1x"],["pomodoro","30g"],["sundried","4x","pieces"],["vegan-pesto","20g"],["vegan-strac","30g","defrosted"],["evoo","2g","early harvest"]],
+ steps:["Apply sauce to the base, then the sundried tomatoes, then the vegan pesto.","Cook 4 minutes at 300° or until golden.","After cooking, squeeze on 5 blobs of stracciatella.","Drizzle with olive oil.",...pizzaTail],
+ qc:["EVOO and stracciatella go on AFTER cooking.","Defrost the stracciatella overnight and move it into a sauce bottle with a cut tip.","Style it like fresh burrata cheese.","Do not let it melt under the heat lamps!"],note:noOven},
+{id:"fig-pizzette",n:"Fig, Prosciutto & Gorgonzola Pizzette",c:"Pizza",season:"Christmas 2026",ing:[["sourdough-base","1x"],["pomodoro","30g"],["fior-di-latte","25g","diced"],["gorgonzola","25g","5 pieces of 5g"],["prosciutto","3x","curls = 1 slice"],["fig","4x","slices (each fig cut in 6)"],["rocket","10g","garnish"],["evoo","3ml","garnish"]],
+ steps:["Stretch the base out by hand to the correct size.","Add 30g sauce, leave space for the crust.","Add diced mozzarella ONLY.","Add the prosciutto.","Add 4 pieces of fig, then 5 x 5g pieces of gorgonzola, evenly.","Bake until the pizza is a deep golden brown.","Remove from the oven and slice into 6 even pieces.","Add rocket, drizzle with oil, serve as in the photo."]},
+{id:"house",n:"House Burger",c:"Burger",ing:[["brioche","1x"],["beef-patty","1x"],["baby-gem","1x"],["beef-tomato","1x","slice"],["pickle","1x","slice"],["red-onion","1x","rings"],["house-sauce","40g"],["cheese-slice","1x"],["bacon","1x","only if ordered"]],
+ order:["Base","Sauce","Patty","Cheese","Pickle","Onion","Tomato","Gem","Top"],
+ steps:["Toast the sliced bun on the flat top at 240° until warm and soft.","Cook the burger as on the burger cooking poster.","If with cheese: add it under the burger dome for the last 30 seconds.","Build the burger in the order shown.","Serve on a tray with greaseproof paper, pierced with a knife."]},
+{id:"chicken",n:"Chicken Burger",c:"Burger",ing:[["brioche","1x"],["peri-chicken","1x"],["baby-gem","1x"],["beef-tomato","1x","slice"],["pickle","1x","slice"],["red-onion","1x","rings"],["house-sauce","40g"]],
+ order:["Base","Sauce","Chicken","Pickle","Onion","Tomato","Gem","Top"],
+ steps:["Toast the sliced bun on the flat top at 240° until warm and soft.","Cook the chicken on the flat top 3 minutes each side until cooked through.","Build the burger in the order shown.","Serve on a tray with greaseproof paper, pierced with a knife."],
+ warn:"Another half-visible card shows a shorter order (base, chicken, tomato, gem, top). Check which one is right."},
+{id:"smash",n:"Double Smash Burger",c:"Burger",ing:[["sesame-bun","1x"],["smash-sauce","30g"],["grilled-onion","20g"],["american-cheese","2x"],["smash-patty","2x"],["sliced-pickles","40g"]],
+ order:["Bun","Sauce","Pickles","Patty","Cheese","Patty","Cheese","Grilled onion","Sauce","Bun"],
+ steps:["Put the smash patties on the grill and sprinkle with salt.","Press them flat with a burger press.","Cook about 90 seconds, then flip.","Put the American cheese on top of the patties to melt.","Put hot grilled onions on top of the cheese.","Build in the order shown."],
+ subs:[{t:"Smash sauce (batch)",l:[["mayonnaise","700g"],["mustard","100g"],["sriracha","100g"],["worcester","50g"],["garlic","30g","finely chopped"],["gherkin","200g","chopped and drained"]],s:"Dice the garlic THINLY. Chop the gherkins small so they are chunky but do not get stuck in the sauce bottle lid. Mix with a whisk, blender or spoon."},
+       {t:"Grilled onion (batch)",l:[["white-onion","500g","sliced"],["cooking-oil","20ml"],["salt","30g"]],s:"Mix the oil, salt and onions together. Place on the grill. Cook until cooked through and roasted."}]},
+{id:"vegan-burger",n:"Vegan Cheeseburger",c:"Burger",vegan:1,ing:[["sesame-bun","1x","SEEDED bun"],["beyond-patty","1x","defrosted"],["vegan-cheese","1x","slice"],["french-mustard","15g"],["ketchup","10g"],["vegan-mayo","15g"],["baby-gem","1x"],["beef-tomato","1x","slice"],["pickle","1x","slice"],["red-onion","1x","rings"]],
+ order:["Base","Mustard","Patty","Cheese","Pickle","Onion","Tomato","Lettuce","Ketchup","Mayo","Top"],
+ steps:["Cook the Beyond Meat patty on the grill, on a square of greaseproof paper, 4 minutes each side.","Add the cheese for the last 30 seconds under a dome.","Build in the order shown.","Serve on a tray with greaseproof paper, pierced with a knife."],
+ qc:["Keep Beyond Meat separate from meat products at every stage.","Serve on a SEEDED bun, on a VEGAN PAPER LINER.","Use VEGAN mayo, NOT standard mayo."],warn:"The end of the quality-control box was cut off in the photo."},
+{id:"korean",n:"Korean Fried Chicken Burger",c:"Burger",season:"Our Special",ing:[["brioche","1x"],["butter-chicken","1x"],["gochujang","40g"],["korean-slaw","20g"],["mayo","15g"],["shredded-gem","10g"],["crispy-onion","10g"]],
+ order:["Base","Mayo","Shredded gem","Glazed chicken","Korean slaw","Crispy onion","Top bun"],
+ steps:["Deep fry the floured chicken thigh until the core temperature is reached.","Toss it in the glaze. Make sure it is fully coated before building.","Build in the order shown.","Serve on a tray with greaseproof paper, as in the photo."]},
+{id:"nutcracker",n:"Nutcracker Burger",c:"Burger",season:"Christmas 2026",desc:"A festive burger with beef, blue cheese and port. The patty is covered in gorgonzola, caramelised port onions and sharp walnut ketchup, finished with fresh watercress and parsnip crisps.",
+ ing:[["brioche","1x"],["lttc-patty","1x"],["gorgonzola","30g","1 slice"],["walnut-ketchup","30ml"],["watercress","20g"],["port-onions","20g"],["parsnip-crisps","20g"]],
+ steps:["Cook the LTTC patty as per company process.","Toast the bun.","Top the patty with gorgonzola and rest it in the thermo.","Coat the bun base with walnut ketchup.","Top the base and sauce with port onions.","Add fresh watercress.","Add the melted cheese patty.","Top with a pile of parsnip crisps.","Coat the top bun with walnut ketchup, close, add fries and sauce."],
+ qc:["Rest the cheese-topped patty in the thermo so the gorgonzola melts before building.","Add parsnip crisps last, just before closing, so they stay crunchy.","Prep time: 7 minutes."],
+ ware:"1 enamel-ware tray lined with paper, 1 pie dish for fries lined with paper, 1 steak knife, 1 folded napkin, 1 fresh wipe sachet.",
+ warn:"The bottom of the ingredient list was cut off. The last line (parsnip crisps, 20g) is partly guessed. Check it on the card."},
+{id:"naked",n:"Naked Burger (presentation)",c:"Burger",ing:[["guacamole","150g"]],extra:["1x Burger (the relevant one)","1x Burger garnish (the relevant one)","20g Sauce (the relevant one)"],
+ steps:["Serve as in the photo, on a burger tray that is NOT lined with baking paper."]},
+{id:"beef-dog",n:"Beef Dog",c:"Hot dog",ing:[["beef-dog","1x","defrosted"],["dog-bun","1x","defrosted and sliced"],["coney-mustard","10g"],["ketchup","10g"],["dried-onion","10g"]],
+ steps:["Cook the beef dog on a baking tray about 5 minutes at 300° until the skin starts to blister.","Warm the bun in the same oven for 30 seconds.","Put mustard on the bottom of the bun, then the beef dog, then the dried onions.","Finish with ketchup zig-zagged on top.","Send with a folded napkin."],note:"No pizza oven? Follow the UNOX recipe and cook on a baking tray on a grill."},
+{id:"dough-balls",n:"Garlic Parsley Dough Balls",c:"Sides",ing:[["pizza-dough","1/2","= 1 pizza base"],["garlic-butter","25g"],["parsley","2g","finely chopped"]],
+ steps:["Take a proved dough ball from the proving drawer and cut it into 5 equal pieces (about 20g each). Roll into balls.","Put on a baking tray. Bake 4 minutes (combi oven pizza setting, or pizza oven) until risen and golden all over.","Straight away, toss in 25g (about 1 tablespoon) of garlic butter until it is all melted and coating the balls."],warn:"The end of the method was cut off in the photo. Served with a dip pot."}
+];
+const CATS=["All","Pizza","Burger","Hot dog","Sides"];
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const used={};D.forEach(d=>{const add=id=>(used[id]=used[id]||new Set()).add(d.id);d.ing.forEach(x=>add(x[0]));(d.subs||[]).forEach(s=>s.l.forEach(x=>add(x[0])))});
+let state={tab:"menu",cat:"All",q:""};
+const photos=(()=>{try{return JSON.parse(localStorage.getItem("kth-photos")||"{}")}catch(e){return {}}})();
+const savePhotos=()=>{try{localStorage.setItem("kth-photos",JSON.stringify(photos))}catch(e){}};
+const WT={"pizza-base":["Pizza"],"sourdough-base":["Sourdough"],"pizza-dough":["Pizza dough","Dough"],"pomodoro":["Tomato sauce"],"cubed-mozz":["Mozzarella"],"buffalo-mozz":["Buffalo mozzarella","Mozzarella"],"fior-di-latte":["Fior di latte","Mozzarella"],"cherry-tom":["Cherry tomato"],"basil":["Basil"],"nduja":["Nduja","%27Nduja"],"chorizo":["Chorizo"],"red-chilli":["Chili pepper"],"oregano":["Oregano"],"pearl-drop":["Peppadew","Pickled peppers"],"sundried":["Sun-dried tomato"],"vegan-pesto":["Pesto"],"vegan-strac":["Stracciatella (cheese)","Burrata"],"evoo":["Olive oil"],"gorgonzola":["Gorgonzola"],"prosciutto":["Prosciutto"],"fig":["Common fig","Fig"],"rocket":["Eruca vesicaria","Arugula"],"beef-dog":["Hot dog"],"dog-bun":["Hot dog bun","Hot dog"],"coney-mustard":["Mustard (condiment)"],"ketchup":["Ketchup"],"dried-onion":["Fried onion","Onion"],"garlic-butter":["Garlic butter"],"parsley":["Parsley"],"sesame-bun":["Hamburger bun","Bun"],"brioche":["Brioche"],"beyond-patty":["Beyond Meat"],"vegan-cheese":["Vegan cheese"],"french-mustard":["Mustard (condiment)"],"vegan-mayo":["Mayonnaise"],"mayo":["Mayonnaise"],"baby-gem":["Little Gem lettuce","Lettuce"],"beef-tomato":["Beefsteak tomato","Tomato"],"pickle":["Pickled cucumber"],"red-onion":["Red onion","Onion"],"butter-chicken":["Fried chicken"],"gochujang":["Gochujang"],"korean-slaw":["Coleslaw"],"shredded-gem":["Lettuce"],"crispy-onion":["Fried onion","Onion"],"peri-chicken":["Piri piri","Peri peri chicken"],"house-sauce":["Burger sauce","Hamburger"],"beef-patty":["Hamburger"],"cheese-slice":["Processed cheese","Cheese"],"bacon":["Bacon"],"smash-sauce":["Fry sauce","Hamburger"],"grilled-onion":["Onion"],"american-cheese":["American cheese"],"smash-patty":["Hamburger"],"sliced-pickles":["Pickled cucumber"],"lttc-patty":["Hamburger"],"walnut-ketchup":["Ketchup"],"watercress":["Watercress"],"port-onions":["Onion"],"parsnip-crisps":["Parsnip"],"guacamole":["Guacamole"],"sriracha":["Sriracha"],"worcester":["Worcestershire sauce"],"garlic":["Garlic"],"gherkin":["Pickled cucumber"],"mayonnaise":["Mayonnaise"],"mustard":["Mustard (condiment)"],"white-onion":["Onion"],"cooking-oil":["Vegetable oil"],"salt":["Salt"]};
+const HN={"sundried":"dried|sun","pizza-base":"dough|base|crust|margherita","sourdough-base":"sourdough|bread","pizza-dough":"dough","pomodoro":"sauce|marinara","vegan-strac":"stracciatella|burrata","pearl-drop":"peppadew|pepper","nduja":"nduja","fior-di-latte":"mozzarella","buffalo-mozz":"mozzarella|buffalo","cubed-mozz":"mozzarella","red-chilli":"chil","prosciutto":"prosciutto|ham","fig":"fig","rocket":"rocket|arugula|eruca","coney-mustard":"mustard","french-mustard":"mustard","mustard":"mustard","dried-onion":"fried|crispy|dried","crispy-onion":"fried|crispy","sesame-bun":"bun|sesame","baby-gem":"gem|lettuce","shredded-gem":"lettuce|gem","beef-tomato":"beef|steak","cherry-tom":"cherry","pickle":"pickle|gherkin","sliced-pickles":"pickle|gherkin","gherkin":"pickle|gherkin","butter-chicken":"chicken","peri-chicken":"piri|peri|chicken","korean-slaw":"slaw","gorgonzola":"gorgonzola","garlic-butter":"garlic","evoo":"olive","vegan-pesto":"pesto","walnut-ketchup":"ketchup","port-onions":"caramel|onion","grilled-onion":"onion","dog-bun":"bun","beef-dog":"hot|dog"};
+const wc=(()=>{try{return JSON.parse(localStorage.getItem("kth-wiki3")||"{}")}catch(e){return {}}})();
+const pk=(()=>{try{return JSON.parse(localStorage.getItem("kth-pick")||"{}")}catch(e){return {}}})();
+const sv=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}};
+const memT={},memI={};
+const wt2=t=>t.replace(/ /g,"_");
+async function mediaOf(t){if(memT[t])return memT[t];let out=[];try{const r=await fetch("https://en.wikipedia.org/api/rest_v1/page/media-list/"+encodeURIComponent(wt2(t)));if(r.ok){const j=await r.json();for(const it of j.items||[]){if(it.type!=="image")continue;const ti=it.title||"";if(/\.(svg|gif|ogg|webm|tif)$/i.test(ti)||/icon|logo|flag|symbol|commons|map|diagram|chart|stub/i.test(ti))continue;const sr=it.srcset&&it.srcset[0]&&it.srcset[0].src;if(sr)out.push({u:(sr.startsWith("//")?"https:":"")+sr,t:ti})}}}catch(e){}return memT[t]=out}
+async function cands(id){if(memI[id])return memI[id];let out=[];for(const t of WT[id]||[]){out=out.concat(await mediaOf(t));if(out.length>=4)break}
+ const h=HN[id]?new RegExp(HN[id],"i"):null;if(h)out.sort((a,b)=>h.test(b.t)-h.test(a.t));
+ if(!out.length){for(const t of WT[id]||[]){try{const r=await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(wt2(t)));if(!r.ok)continue;const j=await r.json();if(j.thumbnail){out.push({u:j.thumbnail.source,t:j.title});break}}catch(e){}}}
+ return memI[id]=out}
+async function wikiUrl(id){if(wc[id])return wc[id];const c=await cands(id);if(!c.length)return "";const u=c[(pk[id]||0)%c.length].u;wc[id]=u;sv("kth-wiki3",wc);return u}
+async function nextPhoto(id){const c=await cands(id);if(c.length<2)return;pk[id]=((pk[id]||0)+1)%c.length;sv("kth-pick",pk);wc[id]=c[pk[id]].u;sv("kth-wiki3",wc);openIng(id);render()}
+function hydrate(){document.querySelectorAll("[data-wid]").forEach(async el=>{const id=el.dataset.wid;el.removeAttribute("data-wid");const u=await wikiUrl(id);if(!u)return;const im=new Image();im.alt=I[id][0];im.onload=()=>{el.textContent="";el.appendChild(im)};im.src=u})}
+const tile=(id,cls)=>{const i=I[id];const p=photos[id];return `<div class="${cls||'tile'}" style="--tint:${i[2]}" ${p?'':`data-wid="${id}"`}>${p?`<img src="${p}" alt="${i[0]}">`:i[1]}</div>`};
+const AL={"baby-gem":"lettuce salad gem leaf","shredded-gem":"lettuce salad gem","rocket":"arugula salad leaf","pomodoro":"tomato sauce","cherry-tom":"tomato","beef-tomato":"tomato","sundried":"tomato","red-chilli":"chili chilli pepper","pearl-drop":"pepper peppers","pickle":"gherkin cucumber","sliced-pickles":"gherkin cucumber","gherkin":"pickle cucumber","mayo":"mayonnaise","vegan-mayo":"mayonnaise","ketchup":"catsup tomato sauce","nduja":"nduja sausage","chorizo":"sausage","beef-dog":"hot dog sausage","dog-bun":"hot dog bread roll","sesame-bun":"bread roll bun","brioche":"bread bun","watercress":"cress salad","garlic-butter":"butter","vegan-strac":"burrata cheese cream","fior-di-latte":"mozzarella cheese","buffalo-mozz":"mozzarella cheese","cubed-mozz":"mozzarella cheese","gorgonzola":"blue cheese","american-cheese":"cheese","cheese-slice":"cheese","vegan-cheese":"cheese","red-onion":"onion","white-onion":"onion","grilled-onion":"onion","port-onions":"onion","crispy-onion":"onion fried","dried-onion":"onion","butter-chicken":"chicken fried","peri-chicken":"chicken piri","evoo":"olive oil","gochujang":"korean chilli paste","worcester":"worcestershire sauce"};
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g," ");
+function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){let c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function fz(q,t){const qs=norm(q).split(/\s+/).filter(Boolean);if(!qs.length)return 1;const ws=norm(t).split(/\s+/).filter(Boolean);let sum=0;
+ for(const w of qs){let best=0;ws.forEach((x,k)=>{let sc=0;if(x===w)sc=10;else if(x.startsWith(w))sc=9;else if(w.length>2&&x.includes(w))sc=6;else if(w.length>3){const tol=w.length<=6?1:2;const d=lev(w,x);if(d<=tol)sc=5-d}if(sc&&k===0)sc+=1;if(sc>best)best=sc});if(!best)return 0;sum+=best}return sum/qs.length}
+const ingText=id=>I[id][0]+" "+(AL[id]||"");
+let wres=[],wt=0,wseq=0;
+function suggest(){const q=state.q.trim(),el=$("#sug");if(!q){el.classList.remove("on");el.innerHTML="";return}
+ const ings=Object.keys(I).filter(id=>used[id]).map(id=>[id,fz(q,ingText(id))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||I[a[0]][0].localeCompare(I[b[0]][0])).slice(0,8);
+ const ds=D.map(d=>[d,fz(q,d.n)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||a[0].n.localeCompare(b[0].n)).slice(0,4);
+ let h='<div class="in">';
+ if(ings.length)h+='<h5>Ingredients</h5>'+ings.map(([id])=>`<button class="sg" data-i="${id}">${tile(id)}<div><b>${I[id][0]}</b><span>Ingredient · used in ${used[id].size} dish${used[id].size>1?'es':''}</span></div></button>`).join("");
+ if(ds.length)h+='<h5>Dishes</h5>'+ds.map(([d])=>`<button class="sg" data-d="${d.id}"><div class="tile" style="--tint:#eadfc9">${I[d.ing[0][0]][1]}</div><div><b>${d.n}</b><span>${d.c} · ${d.ing.length} ingredients</span></div></button>`).join("");
+ h+='<div id="wk"></div></div>';el.innerHTML=h;el.classList.add("on");hydrate();
+ clearTimeout(wt);if(q.length<3)return;const my=++wseq;wt=setTimeout(async()=>{try{const u="https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&gsrenablerewrites=1&gsrsearch="+encodeURIComponent(q)+"&prop=pageimages%7Cextracts&piprop=thumbnail&pithumbsize=300&exintro=1&explaintext=1&exsentences=2&exlimit=5";
+  const j=await (await fetch(u)).json();if(my!==wseq)return;
+  wres=Object.values((j.query||{}).pages||{}).sort((a,b)=>a.index-b.index).filter(p=>p.thumbnail).slice(0,3);
+  const w=$("#wk");if(w&&wres.length)w.innerHTML='<h5>More matches with real photos</h5>'+wres.map((p,i)=>`<button class="sg" data-w="${i}"><div class="tile"><img src="${p.thumbnail.source}" alt="${p.title}"></div><div><b>${p.title}</b><span>Photo from Wikipedia</span></div></button>`).join("")}catch(e){}},350)}
+function openWiki(i){const p=wres[i];if(!p)return;
+ show(`<div class="sheet-h"><h2>${p.title}</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="sec"><div class="big" style="--tint:#eee"><img src="${p.thumbnail.source}" alt="${p.title}"></div><p style="text-align:center;margin:0 0 12px">${p.extract||""}</p><div class="btns"><a class="btn fill" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g,"_"))}">Open on Wikipedia</a></div></div>`,"")}
+const dishByid=id=>D.find(d=>d.id===id);
+/* ---------- views ---------- */
+function renderChips(){const el=$("#chips");if(state.tab!=="menu"){el.style.display="none";return}el.style.display="flex";
+ el.innerHTML=CATS.map(c=>`<button class="chip" aria-pressed="${state.cat===c}" data-c="${c}">${c}</button>`).join("")}
+function renderMenu(){const q=state.q.toLowerCase();
+ const list=D.filter(d=>(state.cat==="All"||d.c===state.cat)&&(!q||fz(q,d.n+" "+d.ing.map(x=>ingText(x[0])).join(" "))>0));
+ $("#main").innerHTML=list.length?`<div class="grid">${list.map(d=>`<button class="card dish" data-d="${d.id}"><h3>${d.n}${d.vegan?'<span class="badge">VEGAN</span>':''}${d.season?`<span class="badge new">${d.season}</span>`:''}</h3><div class="meta">${d.c} · ${d.ing.length} ingredients</div><div class="emojis">${d.ing.map(x=>I[x[0]][1]).join("")}</div></button>`).join("")}</div><p class="note">Source: Everyman Spielburger kitchen recipe cards. Not allergen information.</p>`:`<div class="empty">Nothing found. Try another word.</div>`}
+function renderIng(){const q=state.q.toLowerCase();
+ const ids=Object.keys(I).filter(id=>used[id]&&(!q||fz(q,ingText(id))>0)).sort((a,b)=>I[a][0].localeCompare(I[b][0]));
+ $("#main").innerHTML=ids.length?`<div class="grid">${ids.map(id=>`<button class="card ing" data-i="${id}">${tile(id)}<div><b>${I[id][0]}</b><span>Used in ${used[id].size} dish${used[id].size>1?'es':''}</span></div></button>`).join("")}</div>`:`<div class="empty">Nothing found.</div>`}
+function render(){document.querySelectorAll("nav button").forEach(b=>b.removeAttribute("aria-current"));(state.tab==="menu"?$("#tabMenu"):$("#tabIng")).setAttribute("aria-current","true");renderChips();state.tab==="menu"?renderMenu():renderIng();hydrate()}
+const row=(x)=>`<button class="card ing" data-i="${x[0]}">${tile(x[0])}<div><b>${I[x[0]][0]}</b><span>${x[2]||I[x[0]][3].split(".")[0]}</span></div><div class="qty">${x[1]}</div></button>`;
+function openDish(id){const d=dishByid(id);if(!d)return;
+ let h=`<div class="sheet-h"><h2>${d.n}${d.vegan?'<span class="badge">VEGAN</span>':''}</h2><button class="x" data-close aria-label="Close">✕</button></div>`;
+ if(d.desc)h+=`<div class="sec"><p style="margin:0">${d.desc}</p></div>`;
+ h+=`<div class="sec"><h4>Ingredients (tap one for a bigger picture)</h4><div class="list">${d.ing.map(row).join("")}${(d.extra||[]).map(e=>`<div class="warn">${e}</div>`).join("")}</div></div>`;
+ (d.subs||[]).forEach(s=>{h+=`<div class="sec"><h4>${s.t}</h4><div class="list">${s.l.map(row).join("")}</div></div>`});
+ if(d.warn)h+=`<div class="sec"><div class="warn">⚠ ${d.warn}</div></div>`;
+ show(h,"#dish-"+id)}
+function openIng(id){const i=I[id];if(!i)return;
+ const ds=[...(used[id]||[])].map(dishByid);
+ let h=`<div class="sheet-h"><h2>${i[0]}</h2><button class="x" data-close aria-label="Close">✕</button></div>
+ <div class="sec">${tile(id,"big")}<p style="text-align:center;margin:0 0 12px;font-size:17px">${i[3]}</p>
+ <div class="btns"><a class="btn fill" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(i[0]+" food")}">See real photos</a>
+ <button class="btn" data-next="${id}">Wrong photo? Try another</button><label class="btn">Add my photo<input type="file" accept="image/*" hidden data-up="${id}"></label>${photos[id]?`<button class="btn" data-rm="${id}">Remove my photo</button>`:''}</div></div>
+ <div class="sec"><h4>Used in</h4><div class="used">${ds.map(d=>`<button data-d="${d.id}">${d.n}</button>`).join("")}</div></div>`;
+ show(h,"#ing-"+id)}
+function show(html,hash){$("#sheet").innerHTML=html;$("#sheet").classList.add("on");$("#bg").classList.add("on");$("#sheet").scrollTop=0;hydrate();document.body.style.overflow="hidden";try{if(hash)history.replaceState(null,"",hash)}catch(e){}}
+function closeSheet(){$("#sheet").classList.remove("on");$("#bg").classList.remove("on");document.body.style.overflow="";try{history.replaceState(null,"","#"+state.tab)}catch(e){}}
+function shrink(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,320/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.8))};im.src=r.result};r.readAsDataURL(file)}
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{const t=e.target.closest("button,[data-close]");if(!t)return;
+ if(t.closest("#sug"))$("#sug").classList.remove("on");
+ if(t.dataset.next){nextPhoto(t.dataset.next)}
+ else if(t.dataset.w!==undefined){openWiki(+t.dataset.w)}
+ else if(t.dataset.c){state.cat=t.dataset.c;render()}
+ else if(t.dataset.d){openDish(t.dataset.d)}
+ else if(t.dataset.i){openIng(t.dataset.i)}
+ else if(t.dataset.rm){delete photos[t.dataset.rm];savePhotos();openIng(t.dataset.rm);render()}
+ else if(t.hasAttribute("data-close"))closeSheet()});
+$("#bg").addEventListener("click",closeSheet);
+document.addEventListener("click",e=>{if(!e.target.closest("#sug,.search"))$("#sug").classList.remove("on")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+document.addEventListener("change",e=>{const id=e.target.dataset&&e.target.dataset.up;if(!id||!e.target.files[0])return;shrink(e.target.files[0],u=>{photos[id]=u;savePhotos();openIng(id);render()})});
+$("#q").addEventListener("input",e=>{state.q=e.target.value;render();suggest()});
+$("#q").addEventListener("focus",()=>{if(state.q.trim())suggest()});
+$("#tabMenu").onclick=()=>{state.tab="menu";closeSheet();render()};
+$("#tabIng").onclick=()=>{state.tab="ing";closeSheet();render()};
+function route(){const h=location.hash;if(h.startsWith("#dish-")){state.tab="menu";render();openDish(h.slice(6))}else if(h.startsWith("#ing-")){state.tab="ing";render();openIng(h.slice(5))}else{state.tab=h==="#ing"?"ing":"menu";render()}}
+addEventListener("hashchange",route);route();
+</script>
+</body>
+</html>
