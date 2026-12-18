@@ -429,14 +429,18 @@ function vfixOne(text){const tk=text.toLowerCase().replace(/[^a-z\s]/g," ").spli
 function voiceFix(alts){const V=new Set(vocab().map(x=>x[0]));let best="",bs=-1;
  alts.forEach(a=>{const f=vfixOne(a),sc=f.split(" ").filter(x=>V.has(x)).length;if(sc>bs){bs=sc;best=f}});return best}
 /* ---- Voice search (Chrome and Android browsers; needs internet) ---- */
-(function(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$("#mic");if(!SR){return}b.hidden=false;let r=null,on=false;
+(function(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$("#mic");if(!SR){return}b.hidden=false;let r=null,on=false,tm=0,last=null,applied=false;
  const set=t=>{const q=$("#q");q.value=t;state.q=t;render();suggest()};
+ const apply=()=>{if(applied||!last)return;applied=true;set(voiceFix(last))};
  b.addEventListener("click",()=>{if(on){r&&r.stop();return}
-  r=new SR();r.lang="en-GB";r.interimResults=true;r.maxAlternatives=5;
-  r.onstart=()=>{on=true;b.classList.add("on")};
-  r.onresult=e=>{const n=Math.max(...[...e.results].map(x=>x.length)),alts=[];for(let k=0;k<n;k++){let t="";for(const x of e.results)t+=(x[k]||x[0]).transcript+" ";alts.push(t)}set(voiceFix(alts))};
+  r=new SR();r.lang="en-GB";r.interimResults=true;r.maxAlternatives=5;last=null;applied=false;
+  r.onstart=()=>{on=true;b.classList.add("on");$("#q").value="";$("#q").placeholder="Listening..."};
+  r.onresult=e=>{const n=Math.max(...[...e.results].map(x=>x.length)),alts=[];for(let k=0;k<n;k++){let t="";for(const x of e.results)t+=(x[k]||x[0]).transcript+" ";alts.push(t)}
+   last=alts;$("#q").value=alts[0].trim();           /* show the words at once, search once at the end */
+   clearTimeout(tm);tm=setTimeout(()=>{try{r.stop()}catch(x){}},650);   /* stop 0.65 s after the last word */
+   if(e.results[e.results.length-1].isFinal){clearTimeout(tm);apply()}};
   r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")alert("Microphone is blocked. Allow the microphone for this site in your browser settings.");else if(e.error==="network")alert("Voice search needs internet.")};
-  r.onend=()=>{on=false;b.classList.remove("on")};
+  r.onend=()=>{clearTimeout(tm);on=false;b.classList.remove("on");$("#q").placeholder="Search dish or ingredient";apply()};
   try{r.start()}catch(x){}})})();
 $("#q").addEventListener("focus",()=>{if(state.q.trim())suggest()});
 $("#tabMenu").onclick=()=>{state.tab="menu";closeSheet();render()};
