@@ -95,6 +95,7 @@ ol.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;widt
 <nav>
   <button id="tabMenu" aria-current="true"><span>🍔</span>Menu</button>
   <button id="tabIng"><span>🥬</span>Ingredients</button>
+  <button id="tabTodo"><span>📝</span>To do</button>
 </nav>
 <div class="sheet-bg" id="bg"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
@@ -309,13 +310,30 @@ const dishByid=id=>D.find(d=>d.id===id);
 /* ---------- views ---------- */
 function renderChips(){const el=$("#chips");if(state.tab!=="menu"){el.style.display="none";return}el.style.display="flex";
  el.innerHTML=CATS.map(c=>`<button class="chip" aria-pressed="${state.cat===c}" data-c="${c}">${c}</button>`).join("")}
+const TODO=[
+["Tortilla chips: what is the white dip in the pots?","Need a photo of the dip tub or the recipe card."],
+["Hummus & flatbread: amount of hummus and flatbread","Need the card or a photo of the portion."],
+["House Burger card","Photo was too small. Need a close-up."],
+["Nutcracker burger: full ingredient list","The bottom of the list was cut off."],
+["Shelf-life guide (Nov 2026)","Too small to read. Need a close-up."],
+["Prep station pans with no label","Green leaves (watercress?), orange cheese, pale cheese, round orange balls (nduja?), brown onions, dark red onions."],
+["Bocconcini photo","Using the buffalo mozzarella photo for now. Need a photo of the small mozzarella balls."],
+["Popcorn chicken with fries: is it the kids version?","It comes with crudités and a juice box."],
+["Pink onions: pink pickled onions or Korean slaw?","Filed as pink pickled onions."],
+["Nduja line on the pizza card","Was blurry."],
+["Vegan Cheeseburger: quality control","The bottom was cut off."],
+["Dough balls: end of the method","The bottom was cut off."],
+["Thermodyne pt.2 and the layout sheet","Not photographed yet."]
+];
+let tdone={};try{tdone=JSON.parse(localStorage.getItem("kth-todo")||"{}")}catch(e){}
+function renderTodo(){$("#main").innerHTML=`<p class="note" style="margin:0 0 10px">Things I still need. Tick them when done.</p><div class="grid">${TODO.map((t,i)=>`<label class="card" style="display:flex;gap:12px;align-items:flex-start;padding:14px"><input type="checkbox" data-td="${i}" ${tdone[i]?"checked":""} style="width:22px;height:22px;margin-top:2px"><div><b>${t[0]}</b><div class="meta">${t[1]}</div></div></label>`).join("")}</div>`}
 function renderMenu(){const q=state.q.toLowerCase();
  const list=D.filter(d=>(state.cat==="All"||d.c===state.cat)&&(!q||fz(q,d.n+" "+d.ing.map(x=>ingText(x[0])).join(" "))>0));
  $("#main").innerHTML=list.length?`<div class="grid">${list.map(d=>`<button class="card dish" data-d="${d.id}"><h3>${d.n}${d.vegan?'<span class="badge">VEGAN</span>':''}${d.season?`<span class="badge new">${d.season}</span>`:''}</h3><div class="meta">${d.c} · ${d.ing.length} ingredients</div><div class="emojis">${d.ing.map(x=>I[x[0]][1]).join("")}</div></button>`).join("")}</div><p class="note">Source: Everyman Spielburger kitchen recipe cards. Not allergen information.</p>`:`<div class="empty">Nothing found. Try another word.</div>`}
 function renderIng(){const q=state.q.toLowerCase();
  const ids=Object.keys(I).filter(id=>used[id]&&(!q||fz(q,ingText(id))>0)).sort((a,b)=>I[a][0].localeCompare(I[b][0]));
  $("#main").innerHTML=ids.length?`<div class="grid">${ids.map(id=>`<button class="card ing" data-i="${id}">${tile(id)}<div><b>${I[id][0]}</b><span>Used in ${used[id].size} dish${used[id].size>1?'es':''}</span></div></button>`).join("")}</div>`:`<div class="empty">Nothing found.</div>`}
-function render(){document.querySelectorAll("nav button").forEach(b=>b.removeAttribute("aria-current"));(state.tab==="menu"?$("#tabMenu"):$("#tabIng")).setAttribute("aria-current","true");renderChips();state.tab==="menu"?renderMenu():renderIng();hydrate()}
+function render(){document.querySelectorAll("nav button").forEach(b=>b.removeAttribute("aria-current"));({menu:$("#tabMenu"),ing:$("#tabIng"),todo:$("#tabTodo")})[state.tab].setAttribute("aria-current","true");renderChips();state.tab==="menu"?renderMenu():state.tab==="todo"?renderTodo():renderIng();hydrate()}
 const row=(x)=>`<button class="card ing" data-i="${x[0]}">${tile(x[0])}<div><b>${I[x[0]][0]}</b><span>${x[2]||I[x[0]][3].split(".")[0]}</span></div><div class="qty">${x[1]}</div></button>`;
 function openDish(id){const d=dishByid(id);if(!d)return;
  let h=`<div class="sheet-h"><h2>${d.n}${d.vegan?'<span class="badge">VEGAN</span>':''}</h2><button class="x" data-close aria-label="Close">✕</button></div>`;
@@ -355,10 +373,11 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,[data-clo
 $("#bg").addEventListener("click",closeSheet);
 document.addEventListener("click",e=>{if(!e.target.closest("#sug,.search"))$("#sug").classList.remove("on")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
-document.addEventListener("change",e=>{const id=e.target.dataset&&e.target.dataset.up;if(!id||!e.target.files[0])return;shrink(e.target.files[0],u=>{photos[id]=u;savePhotos();openIng(id);render()})});
+document.addEventListener("change",e=>{const td=e.target.dataset&&e.target.dataset.td;if(td!==undefined){tdone[td]=e.target.checked;try{localStorage.setItem("kth-todo",JSON.stringify(tdone))}catch(x){}return}const id=e.target.dataset&&e.target.dataset.up;if(!id||!e.target.files[0])return;shrink(e.target.files[0],u=>{photos[id]=u;savePhotos();openIng(id);render()})});
 $("#q").addEventListener("input",e=>{state.q=e.target.value;render();suggest()});
 $("#q").addEventListener("focus",()=>{if(state.q.trim())suggest()});
 $("#tabMenu").onclick=()=>{state.tab="menu";closeSheet();render()};
+$("#tabTodo").onclick=()=>{state.tab="todo";closeSheet();render()};
 $("#tabIng").onclick=()=>{state.tab="ing";closeSheet();render()};
 function route(){const h=location.hash;if(h.startsWith("#dish-")){state.tab="menu";render();openDish(h.slice(6))}else if(h.startsWith("#ing-")){state.tab="ing";render();openIng(h.slice(5))}else{state.tab=h==="#ing"?"ing":"menu";render()}}
 addEventListener("hashchange",route);route();
