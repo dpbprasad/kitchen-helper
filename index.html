@@ -413,13 +413,35 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 document.addEventListener("change",e=>{const td=e.target.dataset&&e.target.dataset.td;if(td!==undefined){tdone[td]=e.target.checked;try{localStorage.setItem("kth-todo",JSON.stringify(tdone))}catch(x){}return}const id=e.target.dataset&&e.target.dataset.up;if(!id||!e.target.files[0])return;shrink(e.target.files[0],u=>{photos[id]=u;savePhotos();openIng(id);render()})});
 $("#q").addEventListener("input",e=>{state.q=e.target.value;render();suggest()});
 
+
+/* ---- Voice: fix words that the phone heard wrongly (accents, names like nduja) ---- */
+const VSTOP=new Set("show me find search for the a an please look up where is are what of and with".split(" "));
+function vph(w){w=w.toLowerCase().replace(/[^a-z]/g,"");if(!w)return"";
+ w=w.replace(/ph/g,"f").replace(/sh/g,"s").replace(/ch/g,"s").replace(/th/g,"t").replace(/ck/g,"k").replace(/qu/g,"k").replace(/x/g,"ks").replace(/c(?=[eiy])/g,"s").replace(/c/g,"k");
+ w=w.replace(/d/g,"t").replace(/b/g,"p").replace(/g/g,"k").replace(/j/g,"s").replace(/v|w/g,"f").replace(/z/g,"s").replace(/q/g,"k").replace(/[aeiouyh]/g,"");
+ return w.replace(/(.)\1+/g,"$1")}
+let VV=null;
+function vocab(){if(VV)return VV;const set=new Set(),add=t=>String(t).toLowerCase().replace(/[^a-z\s]/g," ").split(/\s+/).forEach(x=>{if(x.length>=3)set.add(x)});
+ D.forEach(d=>add(d.n));Object.keys(I).forEach(id=>{add(I[id][0]);add(AL[id]||"")});["pizza","burger","hot","dog","kids","sides"].forEach(add);
+ VV=[...set].map(w=>[w,vph(w)]);return VV}
+function vbest(word){const k=vph(word);if(k.length<3)return null;let best=null,bd=9;
+ for(const [w,p] of vocab()){const d=lev(k,p);if(d<bd||(d===bd&&best&&lev(word,w)<lev(word,best))){bd=d;best=w}}
+ return bd<=Math.floor(k.length/4)?best:null}
+function vfixOne(text){const tk=text.toLowerCase().replace(/[^a-z\s]/g," ").split(/\s+/).filter(Boolean),V=new Set(vocab().map(x=>x[0])),out=[];
+ for(let i=0;i<tk.length;){let done=false;
+  for(const n of [3,2]){if(i+n>tk.length)continue;const span=tk.slice(i,i+n);if(span.every(x=>V.has(x)))continue;const b=vbest(span.join(""));if(b){out.push(b);i+=n;done=true;break}}
+  if(done)continue;const w=tk[i];if(VSTOP.has(w)){i++;continue}
+  if(V.has(w)){out.push(w)}else{out.push(vbest(w)||w)}i++}
+ return out.join(" ")}
+function voiceFix(alts){const V=new Set(vocab().map(x=>x[0]));let best="",bs=-1;
+ alts.forEach(a=>{const f=vfixOne(a),sc=f.split(" ").filter(x=>V.has(x)).length;if(sc>bs){bs=sc;best=f}});return best}
 /* ---- Voice search (Chrome and Android browsers; needs internet) ---- */
 (function(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$("#mic");if(!SR){return}b.hidden=false;let r=null,on=false;
  const set=t=>{const q=$("#q");q.value=t;state.q=t;render();suggest()};
  b.addEventListener("click",()=>{if(on){r&&r.stop();return}
-  r=new SR();r.lang="en-GB";r.interimResults=true;r.maxAlternatives=1;
+  r=new SR();r.lang="en-GB";r.interimResults=true;r.maxAlternatives=5;
   r.onstart=()=>{on=true;b.classList.add("on")};
-  r.onresult=e=>{let t="";for(const x of e.results)t+=x[0].transcript;set(t.replace(/[.,!?]+$/,"").trim())};
+  r.onresult=e=>{const n=Math.max(...[...e.results].map(x=>x.length)),alts=[];for(let k=0;k<n;k++){let t="";for(const x of e.results)t+=(x[k]||x[0]).transcript+" ";alts.push(t)}set(voiceFix(alts))};
   r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")alert("Microphone is blocked. Allow the microphone for this site in your browser settings.");else if(e.error==="network")alert("Voice search needs internet.")};
   r.onend=()=>{on=false;b.classList.remove("on")};
   try{r.start()}catch(x){}})})();
