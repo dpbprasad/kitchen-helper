@@ -83,6 +83,10 @@ ol.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;widt
 .used{display:flex;flex-wrap:wrap;gap:6px}
 .used button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px}
 .search{position:relative}
+.search input{padding-right:46px}
+.mic{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:50%;background:none;font-size:20px;line-height:1}
+.mic.on{background:var(--acc2);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
 #sug{display:none;position:absolute;left:0;right:0;top:100%;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(0,0,0,.18);max-height:72vh;overflow-y:auto;padding:8px 14px 14px;z-index:7}
 #sug.on{display:block}
 #sug .in{max-width:1000px;margin:0 auto;display:grid;gap:8px}
@@ -94,7 +98,7 @@ ol.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;widt
 <header>
   <div class="top">
     <div class="logo">Kitchen Train Helper<small>Everyman Spielburger menu</small></div>
-    <div class="search"><input id="q" type="search" placeholder="Search dish or ingredient" aria-label="Search"></div>
+    <div class="search"><input id="q" type="search" placeholder="Search dish or ingredient" aria-label="Search"><button id="mic" class="mic" type="button" aria-label="Search by voice" hidden>🎤</button></div>
   </div>
   <div class="chips" id="chips"></div>
   <div id="sug"></div>
@@ -408,6 +412,17 @@ document.addEventListener("click",e=>{if(!e.target.closest("#sug,.search"))$("#s
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 document.addEventListener("change",e=>{const td=e.target.dataset&&e.target.dataset.td;if(td!==undefined){tdone[td]=e.target.checked;try{localStorage.setItem("kth-todo",JSON.stringify(tdone))}catch(x){}return}const id=e.target.dataset&&e.target.dataset.up;if(!id||!e.target.files[0])return;shrink(e.target.files[0],u=>{photos[id]=u;savePhotos();openIng(id);render()})});
 $("#q").addEventListener("input",e=>{state.q=e.target.value;render();suggest()});
+
+/* ---- Voice search (Chrome and Android browsers; needs internet) ---- */
+(function(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$("#mic");if(!SR){return}b.hidden=false;let r=null,on=false;
+ const set=t=>{const q=$("#q");q.value=t;state.q=t;render();suggest()};
+ b.addEventListener("click",()=>{if(on){r&&r.stop();return}
+  r=new SR();r.lang="en-GB";r.interimResults=true;r.maxAlternatives=1;
+  r.onstart=()=>{on=true;b.classList.add("on")};
+  r.onresult=e=>{let t="";for(const x of e.results)t+=x[0].transcript;set(t.replace(/[.,!?]+$/,"").trim())};
+  r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")alert("Microphone is blocked. Allow the microphone for this site in your browser settings.");else if(e.error==="network")alert("Voice search needs internet.")};
+  r.onend=()=>{on=false;b.classList.remove("on")};
+  try{r.start()}catch(x){}})})();
 $("#q").addEventListener("focus",()=>{if(state.q.trim())suggest()});
 $("#tabMenu").onclick=()=>{state.tab="menu";closeSheet();render()};
 $("#tabTodo").onclick=()=>{state.tab="todo";closeSheet();render()};
