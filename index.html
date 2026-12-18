@@ -305,20 +305,14 @@ function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j
 function fz(q,t){const qs=norm(q).split(/\s+/).filter(Boolean);if(!qs.length)return 1;const ws=norm(t).split(/\s+/).filter(Boolean);let sum=0;
  for(const w of qs){let best=0;ws.forEach((x,k)=>{let sc=0;if(x===w)sc=10;else if(x.startsWith(w))sc=9;else if(w.length>2&&x.includes(w))sc=6;else if(w.length>3){const tol=w.length<=6?1:2;const d=lev(w,x);if(d<=tol)sc=5-d}if(sc&&k===0)sc+=1;if(sc>best)best=sc});if(!best)return 0;sum+=best}return sum/qs.length}
 const ingText=id=>I[id][0]+" "+(AL[id]||"");
-let wres=[],wt=0,wseq=0;
 function suggest(){const q=state.q.trim(),el=$("#sug");if(!q){el.classList.remove("on");el.innerHTML="";return}
  const ings=Object.keys(I).filter(id=>used[id]).map(id=>[id,fz(q,ingText(id))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||I[a[0]][0].localeCompare(I[b[0]][0])).slice(0,8);
  const ds=D.map(d=>[d,fz(q,d.n)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||a[0].n.localeCompare(b[0].n)).slice(0,4);
  let h='<div class="in">';
  if(ings.length)h+='<h5>Ingredients</h5>'+ings.map(([id])=>`<button class="sg" data-i="${id}">${tile(id)}<div><b>${I[id][0]}</b><span>Ingredient · used in ${used[id].size} dish${used[id].size>1?'es':''}</span></div></button>`).join("");
  if(ds.length)h+='<h5>Dishes</h5>'+ds.map(([d])=>`<button class="sg" data-d="${d.id}"><div class="tile" style="--tint:#eadfc9">${I[d.ing[0][0]][1]}</div><div><b>${d.n}</b><span>${d.c} · ${d.ing.length} ingredients</span></div></button>`).join("");
- h+='<div id="wk"></div></div>';el.innerHTML=h;el.classList.add("on");hydrate();
- clearTimeout(wt);if(q.length<3)return;const my=++wseq;wt=setTimeout(async()=>{try{const u="https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&gsrenablerewrites=1&gsrsearch="+encodeURIComponent(q)+"&prop=pageimages%7Cextracts&piprop=thumbnail&pithumbsize=300&exintro=1&explaintext=1&exsentences=2&exlimit=5";
-  const j=await (await fetch(u)).json();if(my!==wseq)return;
-  wres=Object.values((j.query||{}).pages||{}).sort((a,b)=>a.index-b.index).filter(p=>p.thumbnail).slice(0,3);
-  const w=$("#wk");if(w&&wres.length)w.innerHTML='<h5>More matches with real photos</h5>'+wres.map((p,i)=>`<button class="sg" data-w="${i}"><div class="tile"><img src="${p.thumbnail.source}" alt="${p.title}"></div><div><b>${p.title}</b><span>Photo from Wikipedia</span></div></button>`).join("")}catch(e){}},350)}
-function openWiki(i){const p=wres[i];if(!p)return;
- show(`<div class="sheet-h"><h2>${p.title}</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="sec"><div class="big" style="--tint:#eee"><img src="${p.thumbnail.source}" alt="${p.title}"></div><p style="text-align:center;margin:0 0 12px">${p.extract||""}</p><div class="btns"><a class="btn fill" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g,"_"))}">Open on Wikipedia</a></div></div>`,"")}
+ if(!ings.length&&!ds.length)h+='<p class="note" style="margin:0;padding:14px">Nothing in our menu matches that.</p>';h+='</div>';el.innerHTML=h;el.classList.add("on");hydrate();
+}
 const dishByid=id=>D.find(d=>d.id===id);
 /* ---------- views ---------- */
 function renderChips(){const el=$("#chips");if(state.tab!=="menu"){el.style.display="none";return}el.style.display="flex";
@@ -401,7 +395,6 @@ function shrink(file,cb){const r=new FileReader();r.onload=()=>{const im=new Ima
 document.addEventListener("click",e=>{const t=e.target.closest("button,[data-close]");if(!t)return;
  if(t.closest("#sug"))$("#sug").classList.remove("on");
  if(t.dataset.next){nextPhoto(t.dataset.next)}
- else if(t.dataset.w!==undefined){openWiki(+t.dataset.w)}
  else if(t.dataset.c){state.cat=t.dataset.c;render()}
  else if(t.dataset.d){openDish(t.dataset.d)}
  else if(t.dataset.i){openIng(t.dataset.i)}
@@ -424,9 +417,9 @@ let VV=null;
 function vocab(){if(VV)return VV;const set=new Set(),add=t=>String(t).toLowerCase().replace(/[^a-z\s]/g," ").split(/\s+/).forEach(x=>{if(x.length>=3)set.add(x)});
  D.forEach(d=>add(d.n));Object.keys(I).forEach(id=>{add(I[id][0]);add(AL[id]||"")});["pizza","burger","hot","dog","kids","sides"].forEach(add);
  VV=[...set].map(w=>[w,vph(w)]);return VV}
-function vbest(word){const k=vph(word);if(k.length<3)return null;let best=null,bd=9;
+function vbest(word){const k=vph(word);if(k.length<2)return null;let best=null,bd=9;
  for(const [w,p] of vocab()){const d=lev(k,p);if(d<bd||(d===bd&&best&&lev(word,w)<lev(word,best))){bd=d;best=w}}
- return bd<=Math.floor(k.length/4)?best:null}
+ return bd<=Math.floor(k.length/4)&&(k.length>=3||bd===0)?best:null}
 function vfixOne(text){const tk=text.toLowerCase().replace(/[^a-z\s]/g," ").split(/\s+/).filter(Boolean),V=new Set(vocab().map(x=>x[0])),out=[];
  for(let i=0;i<tk.length;){let done=false;
   for(const n of [3,2]){if(i+n>tk.length)continue;const span=tk.slice(i,i+n);if(span.every(x=>V.has(x)))continue;const b=vbest(span.join(""));if(b){out.push(b);i+=n;done=true;break}}
