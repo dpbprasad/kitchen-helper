@@ -44,6 +44,14 @@ nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px
 nav button{flex:1;border:0;background:none;padding:10px 0 8px;font-size:12px;font-weight:600;color:var(--mute)}
 nav button span{display:block;font-size:22px}
 nav button[aria-current=true]{color:var(--acc)}
+.ib textarea,.ib select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin-top:8px}
+.ib textarea{min-height:76px;resize:vertical}
+.ib .btn{border:0;background:var(--acc);color:#fff;border-radius:12px;padding:11px 16px;font-weight:700;margin-top:10px}
+.ib .btn.alt{background:none;color:var(--acc);border:1px solid var(--acc);margin-left:6px;padding:8px 12px;font-size:14px}
+.ib .btn.del{background:none;color:var(--acc2);border:1px solid var(--acc2);margin-left:6px;padding:8px 12px;font-size:14px}
+.ib .th{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ib .th img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+.ib label.pick{display:block;margin-top:10px;padding:12px;border:1px dashed var(--acc);border-radius:12px;color:var(--acc);font-weight:700;text-align:center}
+.ib input[type=file]{display:none}
 .note{font-size:12px;color:var(--mute);text-align:center;padding:18px 8px}
 </style>
 <style>
@@ -326,14 +334,38 @@ const TODO=[
 ["Thermodyne pt.2 and the layout sheet","Not photographed yet."]
 ];
 let tdone={};try{tdone=JSON.parse(localStorage.getItem("kth-todo")||"{}")}catch(e){}
-function renderTodo(){$("#main").innerHTML=`<p class="note" style="margin:0 0 10px">Things I still need. Tick them when done.</p><div class="grid">${TODO.map((t,i)=>`<label class="card" style="display:flex;gap:12px;align-items:flex-start;padding:14px"><input type="checkbox" data-td="${i}" ${tdone[i]?"checked":""} style="width:22px;height:22px;margin-top:2px"><div><b>${t[0]}</b><div class="meta">${t[1]}</div></div></label>`).join("")}</div>`}
+function renderTodo(){$("#main").innerHTML=inboxCard()+`<p class="note" style="margin:0 0 10px">Things I still need. Tick them when done.</p><div class="grid">${TODO.map((t,i)=>`<label class="card" style="display:flex;gap:12px;align-items:flex-start;padding:14px"><input type="checkbox" data-td="${i}" ${tdone[i]?"checked":""} style="width:22px;height:22px;margin-top:2px"><div><b>${t[0]}</b><div class="meta">${t[1]}</div></div></label>`).join("")}</div>`}
+
+/* ---- Inbox: notes and photos saved on this phone (IndexedDB) ---- */
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("kth",1);r.onupgradeneeded=()=>r.result.createObjectStore("inbox",{keyPath:"id",autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function ibAll(){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("inbox").objectStore("inbox").getAll();q.onsuccess=()=>r(q.result);q.onerror=()=>r([])})}catch(e){return[]}}
+async function ibPut(v){const d=await idb();return new Promise((res,rej)=>{const q=d.transaction("inbox","readwrite").objectStore("inbox").add(v);q.onsuccess=()=>res();q.onerror=()=>rej(q.error)})}
+async function ibDel(id){const d=await idb();return new Promise(res=>{const q=d.transaction("inbox","readwrite").objectStore("inbox").delete(id);q.onsuccess=q.onerror=()=>res()})}
+function ibShrink(f){return new Promise(res=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);res(b||f)},"image/jpeg",.82)};im.onerror=()=>{URL.revokeObjectURL(u);res(f)};im.src=u})}
+const IB_TYPES=["New menu item","New instruction","Photo for an ingredient","Photo for a To do item","Other"];
+function inboxCard(){return `<div class="card ib" style="margin-bottom:14px"><b>Add to inbox</b><div class="meta">Save a note or photos here. They stay on this phone and work without internet.</div><select id="ibType">${IB_TYPES.map(t=>`<option>${t}</option>`).join("")}</select><textarea id="ibText" placeholder="What is it? For example: Oregano, for the Margherita pizza"></textarea><label class="pick" for="ibFiles">📷 Add photos</label><input id="ibFiles" type="file" accept="image/*" multiple><div id="ibPrev" class="th"></div><button class="btn" data-ib="save">Save to inbox</button></div><div id="ibList"></div>`}
+async function ibLoad(){const el=$("#ibList");if(!el)return;const all=(await ibAll()).reverse();
+ el.innerHTML=all.length?`<p class="note" style="margin:0 0 6px;text-align:left">Saved on this phone (${all.length}). Send them to Claude with Share.</p>`+all.map(e=>{const urls=(e.photos||[]).map(b=>URL.createObjectURL(b));return `<div class="card ib" style="margin-bottom:10px"><b>${esc(e.type)}</b> <span class="meta">${new Date(e.t).toLocaleString()}</span>${e.text?`<div style="margin-top:6px;white-space:pre-wrap">${esc(e.text)}</div>`:""}${urls.length?`<div class="th">${urls.map(u=>`<img src="${u}" alt="">`).join("")}</div>`:""}<button class="btn alt" data-ib="share" data-id="${e.id}">Share</button><button class="btn del" data-ib="del" data-id="${e.id}">Delete</button></div>`}).join(""):""}
+async function ibShare(id){const e=(await ibAll()).find(x=>x.id==id);if(!e)return;
+ const files=(e.photos||[]).map((b,i)=>new File([b],`kitchen-${e.id}-${i+1}.jpg`,{type:"image/jpeg"})),text=e.type+(e.text?": "+e.text:"");
+ try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text,title:"Kitchen Train Helper"});return}if(navigator.share&&!files.length){await navigator.share({text});return}}catch(x){if(x&&x.name==="AbortError")return}
+ files.forEach(f=>{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click()});
+ try{await navigator.clipboard.writeText(text)}catch(x){}
+ alert("Sharing is not available here. The photos were saved to your phone and the note was copied.")}
+document.addEventListener("change",e=>{if(e.target.id!=="ibFiles")return;const p=$("#ibPrev");p.innerHTML="";[...e.target.files].forEach(f=>{const i=document.createElement("img");i.src=URL.createObjectURL(f);p.appendChild(i)})});
+document.addEventListener("click",async e=>{const t=e.target.closest("[data-ib]");if(!t)return;const a=t.dataset.ib;
+ if(a==="save"){const text=$("#ibText").value.trim(),fl=[...$("#ibFiles").files];if(!text&&!fl.length){alert("Add a note or a photo first.");return}
+  t.disabled=true;t.textContent="Saving...";try{const photos=await Promise.all(fl.map(ibShrink));await ibPut({t:Date.now(),type:$("#ibType").value,text,photos});$("#ibText").value="";$("#ibFiles").value="";$("#ibPrev").innerHTML=""}catch(x){alert("Could not save on this phone.")}t.disabled=false;t.textContent="Save to inbox";ibLoad()}
+ else if(a==="share")ibShare(+t.dataset.id);
+ else if(a==="del"&&confirm("Delete this one?")){await ibDel(+t.dataset.id);ibLoad()}});
 function renderMenu(){const q=state.q.toLowerCase();
  const list=D.filter(d=>(state.cat==="All"||d.c===state.cat)&&(!q||fz(q,d.n+" "+d.ing.map(x=>ingText(x[0])).join(" "))>0));
  $("#main").innerHTML=list.length?`<div class="grid">${list.map(d=>`<button class="card dish" data-d="${d.id}"><h3>${d.n}${d.vegan?'<span class="badge">VEGAN</span>':''}${d.season?`<span class="badge new">${d.season}</span>`:''}</h3><div class="meta">${d.c} · ${d.ing.length} ingredients</div><div class="emojis">${d.ing.map(x=>I[x[0]][1]).join("")}</div></button>`).join("")}</div><p class="note">Source: Everyman Spielburger kitchen recipe cards. Not allergen information.</p>`:`<div class="empty">Nothing found. Try another word.</div>`}
 function renderIng(){const q=state.q.toLowerCase();
  const ids=Object.keys(I).filter(id=>used[id]&&(!q||fz(q,ingText(id))>0)).sort((a,b)=>I[a][0].localeCompare(I[b][0]));
  $("#main").innerHTML=ids.length?`<div class="grid">${ids.map(id=>`<button class="card ing" data-i="${id}">${tile(id)}<div><b>${I[id][0]}</b><span>Used in ${used[id].size} dish${used[id].size>1?'es':''}</span></div></button>`).join("")}</div>`:`<div class="empty">Nothing found.</div>`}
-function render(){document.querySelectorAll("nav button").forEach(b=>b.removeAttribute("aria-current"));({menu:$("#tabMenu"),ing:$("#tabIng"),todo:$("#tabTodo")})[state.tab].setAttribute("aria-current","true");renderChips();state.tab==="menu"?renderMenu():state.tab==="todo"?renderTodo():renderIng();hydrate()}
+function render(){document.querySelectorAll("nav button").forEach(b=>b.removeAttribute("aria-current"));({menu:$("#tabMenu"),ing:$("#tabIng"),todo:$("#tabTodo")})[state.tab].setAttribute("aria-current","true");renderChips();state.tab==="menu"?renderMenu():state.tab==="todo"?(renderTodo(),ibLoad()):renderIng();hydrate()}
 const row=(x)=>`<button class="card ing" data-i="${x[0]}">${tile(x[0])}<div><b>${I[x[0]][0]}</b><span>${x[2]||I[x[0]][3].split(".")[0]}</span></div><div class="qty">${x[1]}</div></button>`;
 function openDish(id){const d=dishByid(id);if(!d)return;
  let h=`<div class="sheet-h"><h2>${d.n}${d.vegan?'<span class="badge">VEGAN</span>':''}</h2><button class="x" data-close aria-label="Close">✕</button></div>`;
