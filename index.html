@@ -102,11 +102,24 @@ ol.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;widt
   </div>
   <div class="chips" id="chips"></div>
   <div id="sug"></div>
+<style>
+.pr h2{margin:0 0 4px;font-size:22px}.pr .sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+.pr .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.pr .stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center}.pr .stats b{display:block;font-size:22px}.pr .stats small{color:var(--mute);font-size:12px}
+.pr .fnd{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.pr .fnd:first-of-type{border-top:0}.pr .fnd>i{font-style:normal;font-size:22px}.pr .fnd .meta{color:var(--mute);font-size:13px}
+.pr .go{display:block;width:100%;border:0;background:var(--acc);color:#fff;border-radius:14px;padding:14px;font-weight:800;font-size:16px;margin-top:10px;text-align:center;text-decoration:none}.pr .go.alt{background:none;color:var(--acc);border:1px solid var(--acc)}.pr .go.sm{padding:10px;font-size:14px}
+.pr .card{margin-bottom:12px}.pr .q{font-size:20px;font-weight:800;text-align:center;margin:8px 0 10px}.pr .bar{height:6px;border-radius:4px;background:var(--line);overflow:hidden}.pr .bar div{height:100%;background:var(--acc);transition:width .3s}
+.pr .pic{width:min(260px,70vw);height:min(260px,70vw);border-radius:20px;overflow:hidden;margin:10px auto;border:1px solid var(--line)}.pr .pic img,.pr .opt2 img{width:100%;height:100%;object-fit:cover;display:block}
+.pr .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pr .opt{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px 6px;font-weight:700;font-size:15px}
+.pr .opt2{border:3px solid var(--line);background:var(--card);border-radius:14px;padding:0;overflow:hidden;aspect-ratio:1/1}
+.pr .ok{border-color:var(--vegan)!important;background:color-mix(in srgb,var(--vegan) 18%,var(--card))}.pr .bad{border-color:var(--acc2)!important;background:color-mix(in srgb,var(--acc2) 18%,var(--card))}
+.pr .tip{min-height:70px;text-align:center;margin-top:10px;font-weight:700}.pr .tip small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+</style>
 </header>
 <main id="main"></main>
 <nav>
   <button id="tabMenu" aria-current="true"><span>🍔</span>Menu</button>
   <button id="tabIng"><span>🥬</span>Ingredients</button>
+  <button id="tabPrac"><span>🎯</span>Practice</button>
   <button id="tabTodo"><span>📝</span>To do</button>
 </nav>
 <div class="sheet-bg" id="bg"></div>
@@ -364,7 +377,52 @@ function renderMenu(){const q=state.q.toLowerCase();
 function renderIng(){const q=state.q.toLowerCase();
  const ids=Object.keys(I).filter(id=>id!=="oven"&&used[id]&&(!q||fz(q,ingText(id))>0)).sort((a,b)=>I[a][0].localeCompare(I[b][0]));
  $("#main").innerHTML=ids.length?`<div class="grid">${ids.map(id=>`<button class="card ing" data-i="${id}">${tile(id)}<div><b>${I[id][0]}</b><span>Used in ${used[id].size} dish${used[id].size>1?'es':''}</span></div></button>`).join("")}</div>`:`<div class="empty">Nothing found.</div>`}
-function render(){document.querySelectorAll("nav button").forEach(b=>b.removeAttribute("aria-current"));({menu:$("#tabMenu"),ing:$("#tabIng"),todo:$("#tabTodo")})[state.tab].setAttribute("aria-current","true");renderChips();state.tab==="menu"?renderMenu():state.tab==="todo"?(renderTodo(),ibLoad()):renderIng();hydrate()}
+
+/* ---------- PRACTICE: drill + coach (new) ---------- */
+const PK="kth-practice";
+const PGROUPS=[["pepperoni","chorizo","nduja"],["cubed-mozz","buffalo-mozz","bocconcini","cheese-slice","american-cheese"],["parsley","spring-onion","watercress","baby-gem","shredded-gem"],["red-onion","pink-onions","grilled-onion"],["pickle","sliced-pickles"],["cherry-tom","pomodoro"],["red-chilli","pearl-drop"],["fig","prosciutto"]];
+let PS=(()=>{try{return Object.assign({items:{},drills:0},JSON.parse(localStorage.getItem(PK)||"{}"))}catch(e){return{items:{},drills:0}}})();
+const pit=k=>PS.items[k]||(PS.items[k]={ok:0,wr:0,ms:0,n:0,conf:{}});
+const pPool=()=>Object.keys(LOCAL).filter(k=>I[k]);
+const pImg=k=>LOCAL[k]||photos[k]||"";
+const pName=k=>I[k][0];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pAvg=it=>it.n?it.ms/it.n:0;
+function pWeak(n){const sc=Object.entries(PS.items).map(([k,it])=>[k,it.wr*3+(it.n>=2&&pAvg(it)>3500?2:0)]).filter(e=>e[1]>0&&I[e[0]]&&pImg(e[0])).sort((a,b)=>b[1]-a[1]).map(e=>e[0]);const out=sc.slice(0,n);shuf(pPool()).forEach(k=>{if(out.length<n&&!out.includes(k))out.push(k)});return out}
+function pFinds(){const F=[],pairs={};for(const a in PS.items){const c=PS.items[a].conf;for(const b in c){const key=[a,b].sort().join("|");pairs[key]=(pairs[key]||0)+c[b]}}
+ Object.entries(pairs).sort((x,y)=>y[1]-x[1]).slice(0,3).forEach(([key,n])=>{const[a,b]=key.split("|");if(!I[a]||!I[b])return;F.push(["🔀",`${pName(a)} and ${pName(b)}`,`Mixed up ${n} time${n>1?"s":""}. ${pName(a)}: ${I[a][3]} ${pName(b)}: ${I[b][3]}`])});
+ Object.entries(PS.items).filter(([k,it])=>I[k]&&it.n>=2&&pAvg(it)>3500).sort((x,y)=>pAvg(y[1])-pAvg(x[1])).slice(0,2).forEach(([k,it])=>F.push(["🐢",`${pName(k)} is slow to find`,`About ${(pAvg(it)/1000).toFixed(1)} seconds. ${I[k][3]}`]));
+ return F}
+function pAcc(){let ok=0,wr=0;for(const k in PS.items){ok+=PS.items[k].ok;wr+=PS.items[k].wr}return ok+wr?Math.round(ok/(ok+wr)*100):null}
+function renderPractice(){
+ const F=pFinds(),acc=pAcc();
+ $("#main").innerHTML=`<div class="pr"><h2>Practice</h2><p class="sub">Learn to know every ingredient on sight. I keep a record of what you mix up.</p>
+ <div class="stats"><div><b>${PS.drills}</b><small>drills done</small></div><div><b>${acc==null?"-":acc+"%"}</b><small>right first time</small></div><div><b>${Object.keys(PS.items).length}</b><small>items practised</small></div></div>
+ <div class="card"><b>What I found</b>${F.length?F.map(f=>`<div class="fnd"><i>${f[0]}</i><div><b>${esc(f[1])}</b><div class="meta">${esc(f[2])}</div></div></div>`).join(""):`<div class="meta" style="margin-top:6px">${PS.drills?"No repeated mistakes yet. Keep going!":"Do a drill first. Then I can find your weak spots."}</div>`}</div>
+ <button class="go" id="prGo">Train my weak spots (10 questions)</button>
+ <a class="go alt" href="game.html">🍕 Play Kitchen Rush (game)</a>
+ <button class="go alt sm" id="prReset">Reset my practice stats</button></div>`;
+ $("#prGo").onclick=()=>pDrill();
+ $("#prReset").onclick=e=>{if(e.target.dataset.s){PS={items:{},drills:0};sv(PK,PS);renderPractice()}else{e.target.dataset.s=1;e.target.textContent="Tap again to delete all stats"}};
+}
+let PD=null;
+function pDrill(){const keys=pWeak(6).filter(pImg);if(keys.length<2){alert("Photos are not ready yet.");return}
+ PD={deck:[],i:0,ok:0,miss:[],ms:[],lock:false};let pool=[];while(PD.deck.length<10){if(!pool.length)pool=shuf(keys);PD.deck.push({k:pool.pop(),type:PD.deck.length%2?"find":"name"})}pRound()}
+function pOpts(k){const g=(PGROUPS.find(x=>x.includes(k))||[]).filter(x=>x!==k&&pImg(x));const rest=shuf(pPool().filter(x=>x!==k&&!g.includes(x)&&pImg(x)));return shuf(shuf(g).slice(0,2).concat(rest).slice(0,3).concat(k))}
+function pRound(){if(PD.i>=PD.deck.length)return pEnd();const q=PD.deck[PD.i],k=q.k;PD.lock=false;const o=pOpts(k);
+ const body=q.type==="name"?`<div class="q">What is this?</div><div class="pic"><img src="${pImg(k)}" alt=""></div><div class="opts">${o.map(x=>`<button class="opt" data-k="${x}">${esc(pName(x))}</button>`).join("")}</div>`:`<div class="q">Find: ${esc(pName(k))}</div><div class="opts">${o.map(x=>`<button class="opt2" data-k="${x}"><img src="${pImg(x)}" alt=""></button>`).join("")}</div>`;
+ $("#main").innerHTML=`<div class="pr"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Drill ${PD.i+1} / ${PD.deck.length}</b><button class="x" id="pX" aria-label="Close">✕</button></div><div class="bar" style="margin:8px 0"><div style="width:${PD.i/PD.deck.length*100}%"></div></div>${body}<div class="tip" id="pTip"></div></div>`;
+ $("#pX").onclick=()=>{PD=null;renderPractice()};
+ document.querySelectorAll(".pr [data-k]").forEach(b=>b.onclick=()=>pAnswer(b,q));PD.t0=performance.now()}
+function pAnswer(b,q){if(PD.lock)return;PD.lock=true;const k=q.k,got=b.dataset.k,ms=performance.now()-PD.t0,ok=got===k,it=pit(k);
+ if(ok){it.ok++;if(ms<30000){it.ms+=ms;it.n++}PD.ok++;PD.ms.push(ms)}else{it.wr++;it.conf[got]=(it.conf[got]||0)+1;pit(got);PD.miss.push(k)}
+ b.classList.add(ok?"ok":"bad");document.querySelectorAll(".pr [data-k]").forEach(x=>{if(x.dataset.k===k)x.classList.add("ok")});
+ $("#pTip").innerHTML=ok?`✅ ${(ms/1000).toFixed(2)}s${ms<1000?" ⚡":""}<small>${esc(pName(k))}: ${esc(I[k][3])}</small>`:`❌ That is ${esc(pName(got))}. The answer is ${esc(pName(k))}.<small>${esc(pName(k))}: ${esc(I[k][3])}<br>${esc(pName(got))}: ${esc(I[got][3])}</small>`;
+ PD.i++;setTimeout(()=>{if(PD)pRound()},ok?900:2600)}
+function pEnd(){PS.drills++;sv(PK,PS);const avg=PD.ms.length?PD.ms.reduce((a,c)=>a+c,0)/PD.ms.length:0,miss=[...new Set(PD.miss)];
+ $("#main").innerHTML=`<div class="pr"><h2 style="text-align:center">Drill done</h2><p class="sub" style="text-align:center">${PD.ok} of ${PD.deck.length} right${avg?` · ${(avg/1000).toFixed(1)}s average`:""}</p>${miss.length?`<div class="card"><b>Still tricky</b>${miss.map(k=>`<div class="fnd"><i>📌</i><div><b>${esc(pName(k))}</b><div class="meta">${esc(I[k][3])}</div></div></div>`).join("")}</div>`:`<div class="card"><b>Perfect! 🎉</b><div class="meta">No mistakes in this drill.</div></div>`}<button class="go" id="pAg">Train again</button><button class="go alt" id="pBk">My coach</button></div>`;
+ $("#pAg").onclick=()=>pDrill();$("#pBk").onclick=()=>{PD=null;renderPractice()}}
+function render(){document.querySelectorAll("nav button").forEach(b=>b.removeAttribute("aria-current"));({menu:$("#tabMenu"),ing:$("#tabIng"),todo:$("#tabTodo"),prac:$("#tabPrac")})[state.tab].setAttribute("aria-current","true");renderChips();state.tab==="menu"?renderMenu():state.tab==="todo"?(renderTodo(),ibLoad()):state.tab==="prac"?(PD=null,renderPractice()):renderIng();hydrate()}
 const row=(x)=>`<button class="card ing" data-i="${x[0]}">${tile(x[0])}<div><b>${I[x[0]][0]}</b><span>${x[2]||I[x[0]][3].split(".")[0]}</span></div><div class="qty">${x[1]}</div></button>`;
 function openDish(id){const d=dishByid(id);if(!d)return;
  let h=`<div class="sheet-h"><h2>${d.n}${d.vegan?'<span class="badge">VEGAN</span>':''}</h2><button class="x" data-close aria-label="Close">✕</button></div>`;
@@ -444,9 +502,10 @@ function voiceFix(alts){const V=new Set(vocab().map(x=>x[0]));let best="",bs=-1;
   try{r.start()}catch(x){}})})();
 $("#q").addEventListener("focus",()=>{if(state.q.trim())suggest()});
 $("#tabMenu").onclick=()=>{state.tab="menu";closeSheet();render()};
+$("#tabPrac").onclick=()=>{state.tab="prac";closeSheet();render();try{history.replaceState(null,"","#practice")}catch(e){}};
 $("#tabTodo").onclick=()=>{state.tab="todo";closeSheet();render()};
 $("#tabIng").onclick=()=>{state.tab="ing";closeSheet();render()};
-function route(){const h=location.hash;if(h.startsWith("#dish-")){state.tab="menu";render();openDish(h.slice(6))}else if(h.startsWith("#ing-")){state.tab="ing";render();openIng(h.slice(5))}else{state.tab=h==="#ing"?"ing":"menu";render()}}
+function route(){const h=location.hash;if(h.startsWith("#dish-")){state.tab="menu";render();openDish(h.slice(6))}else if(h.startsWith("#ing-")){state.tab="ing";render();openIng(h.slice(5))}else{state.tab=h==="#ing"?"ing":(h==="#practice"||h==="#prac")?"prac":"menu";render()}}
 addEventListener("hashchange",route);route();
 </script>
 </body>
